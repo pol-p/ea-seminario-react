@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useUser } from '../../hooks/useUser';
+import { useActivity } from '../../hooks/useActivity';
 import { User } from '../../models/User';
 import UserList from './UserList';
 import UserForm, { UserFormData } from './UserForm';
 import Button from '../Button/Button';
+import ActivityList from '../activity/ActivityList';
 
 /**
  * UserManagement component - Main container for users CRUD operations
@@ -12,6 +14,7 @@ import Button from '../Button/Button';
  */
 const UserManagement = () => {
   const { users, organizations, loading, error, createUser, updateUser, deleteUser } = useUser();
+  const { activities, registerActivity } = useActivity();
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -28,9 +31,21 @@ const UserManagement = () => {
         // Update existing user
         const updatedUser = { ...editingUser, ...apiPayload } as User;
         await updateUser(updatedUser);
+        registerActivity({
+          action: 'update',
+          target: 'user',
+          targetId: editingUser._id,
+          label: updatedUser.name
+        });
       } else {
         // Create new user
         await createUser(apiPayload as Omit<User, '_id'>);
+        registerActivity({
+          action: 'create',
+          target: 'user',
+          targetId: 'new-user',
+          label: apiPayload.name
+        });
       }
       setShowForm(false);
       setEditingUser(null);
@@ -47,6 +62,12 @@ const UserManagement = () => {
   const handleDelete = async (user: User) => {
     try {
       await deleteUser(user._id);
+      registerActivity({
+        action: 'delete',
+        target: 'user',
+        targetId: user._id,
+        label: user.name
+      });
     } catch {
       // Error is already handled by the hook
     }
@@ -103,6 +124,8 @@ const UserManagement = () => {
       )}
 
       <UserList users={filteredUsers} onEdit={handleEdit} onDelete={handleDelete} />
+
+      <ActivityList activities={activities} />
     </div>
   );
 };
